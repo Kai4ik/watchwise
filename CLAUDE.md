@@ -103,11 +103,55 @@ The extension uses `webextension-polyfill` for cross-browser message passing:
   - No emit (Vite handles bundling)
   - Separate configs for app (`tsconfig.app.json`) and node tools (`tsconfig.node.json`)
 
+### Supabase Integration
+
+This project uses **Supabase** for PostgreSQL database operations in the background service worker.
+
+**Setup:**
+1. Copy `.env.example` to `.env`:
+   ```bash
+   cp .env.example .env
+   ```
+
+2. Add your Supabase credentials to `.env`:
+   - Get these from your Supabase project: Settings → API
+   - `VITE_SUPABASE_URL` - Your project URL
+   - `VITE_SUPABASE_ANON_KEY` - Your anonymous/public API key
+
+3. Never commit the `.env` file (already in `.gitignore`)
+
+**Client Configuration:**
+- Supabase client: `src/lib/supabase.ts`
+- Configured for Manifest V3 service workers:
+  - `autoRefreshToken: false` - Manual token management required
+  - `persistSession: false` - No automatic session persistence
+  - `detectSessionInUrl: false` - Disable URL-based session detection
+
+**Usage Pattern:**
+```typescript
+import { supabase } from "../../lib/supabase";
+
+// Query example
+const { data, error } = await supabase
+  .from("table_name")
+  .select("*")
+  .limit(10);
+```
+
+**Important Notes:**
+- Supabase client is only available in the **background service worker**
+- All async database operations must use the message passing pattern
+- Popup/content scripts send `{ type: "DB_QUERY" }` messages to background
+- Background worker handles database operations and responds with results
+
 ### Permissions
 
 Current manifest permissions:
 - `storage` - Chrome storage API access
 - `activeTab` - Access to currently active tab
+
+Host permissions:
+- `https://*.supabase.co/*` - Required for Supabase API calls
 
 ## Key Files
 

@@ -1,5 +1,6 @@
 // Background Service Worker (Manifest V3)
 import browser from "webextension-polyfill";
+import { supabase } from "../../lib/supabase";
 
 // Listen for extension installation
 browser.runtime.onInstalled.addListener(
@@ -24,8 +25,37 @@ browser.runtime.onMessage.addListener(
     // Handle different message types
     if (typeof message === "object" && message !== null && "type" in message) {
       const msg = message as { type: string; payload?: unknown };
+
       if (msg.type === "GREETING") {
         sendResponse({ response: "Hello from background script!" });
+      }
+
+      // Example: Database query
+      if (msg.type === "DB_QUERY") {
+        // Handle async database operations
+        (async () => {
+          try {
+            // Example query - replace with your actual table name
+            const { data, error } = await supabase
+              .from("your_table_name")
+              .select("*")
+              .limit(10);
+
+            if (error) {
+              console.error("Supabase error:", error);
+              sendResponse({ success: false, error: error.message });
+            } else {
+              console.log("Query results:", data);
+              sendResponse({ success: true, data });
+            }
+          } catch (err) {
+            console.error("Database query failed:", err);
+            sendResponse({ success: false, error: String(err) });
+          }
+        })();
+
+        // Return true to indicate async response
+        return true;
       }
     }
 
